@@ -1623,6 +1623,75 @@ def test_batch_c_settings_get_and_set(tmp_path, monkeypatch, caplog):
 
 
 
+def test_wss_reissue_closes_authenticated_idle_socket_immediately(tmp_path):
+    async def run():
+        host = CompanionHostService(tmp_path / "registry-reissue-idle.json")
+        host.enable()
+        old_credential = host.registry.issue(
+            device_id="phone-reissue", workspace_id="ws-reissue",
+            cwd=str(tmp_path), scopes={"status"})
+        listener = _listener(tmp_path, host)
+        listener._loop = asyncio.get_running_loop()
+        auth = {
+            "type": "auth", "protocol": "1.0", "device_id": "phone-reissue",
+            "credential": old_credential, "client_nonce": "nonce-idle-reissue-1234",
+        }
+
+        class Socket:
+            def __init__(self):
+                self.calls = 0
+                self.sent = []
+                self.closed = []
+                self.authenticated = asyncio.Event()
+                self.close_event = asyncio.Event()
+
+            async def recv(self):
+                self.calls += 1
+                if self.calls == 1:
+                    return json.dumps(auth)
+                await self.close_event.wait()
+                raise asyncio.TimeoutError()
+
+            async def send(self, data):
+                assert isinstance(data, str)
+                self.sent.append(json.loads(data))
+                self.authenticated.set()
+
+            async def close(self, *, code, reason):
+                self.closed.append((code, reason))
+                self.close_event.set()
+
+        ws = Socket()
+        handler = asyncio.create_task(listener._handle(ws))
+        await asyncio.wait_for(ws.authenticated.wait(), timeout=1)
+        assert listener.active_connections == 1
+        assert [frame["type"] for frame in ws.sent] == ["auth.ok"]
+
+        pending = host.begin_pairing(
+            workspace_id="ws-reissue", cwd=str(tmp_path), scopes={"status"})
+        assert host.decide_pairing(pending["pairing_id"], approved=True) is True
+        new_credential = host.redeem_pairing(
+            pairing_id=pending["pairing_id"],
+            pairing_secret=pending["pairing_secret"],
+            device_id="phone-reissue",
+        )
+        assert new_credential != old_credential
+        assert host.registry.verify(
+            device_id="phone-reissue", credential=old_credential) is None
+        assert host.registry.verify(
+            device_id="phone-reissue", credential=new_credential) is not None
+
+        await asyncio.wait_for(handler, timeout=1)
+
+        assert ws.closed == [(1008, "Device authorization changed")]
+        assert [frame["type"] for frame in ws.sent] == ["auth.ok"]
+        assert listener.active_connections == 0
+        assert listener._authenticated_clients == {}
+        await listener.close()
+
+    asyncio.run(run())
+
+
 def test_wss_revocation_closes_authenticated_idle_socket_immediately(tmp_path):
     async def run():
         host = CompanionHostService(tmp_path / "registry-revoke-idle.json")
