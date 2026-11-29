@@ -1,3 +1,8 @@
+## Credential reissue invalidation regression (2026-11-29; CI pending)
+
+- [x] Added a WSS test for re-pairing the same device: the old credential stops verifying, the new credential verifies, and its already-authenticated idle socket closes with policy code 1008.
+- [ ] GitHub Actions validation for test commit [6f6189d](https://github.com/song-nguyet/emrg/commit/6f6189d5016d0ebbd65b50305adc2ab9db188ce4) is pending. No production code or authorization policy changed.
+
 ## Immediate WSS credential-change invalidation (2026-11-28)
 
 - [x] Host-service observers fire after successful v1/v2 credential issuance or reissue and revocation, outside the lifecycle lock.
