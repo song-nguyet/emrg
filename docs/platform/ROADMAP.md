@@ -1,3 +1,8 @@
+## Credential reissue socket invalidation regression (2026-11-29; CI pending)
+
+- Added a WSS regression test that authenticates an idle socket with the current device credential, re-pairs the same device through the host-approved v1 flow, and verifies that the old credential no longer authenticates while the new credential does.
+- The test asserts that the already-authenticated idle socket is closed with policy code 1008 and that listener connection tracking is cleared. This verifies the documented reissue path, not only revocation. GitHub Actions is triggered by test commit [6f6189d](https://github.com/song-nguyet/emrg/commit/6f6189d5016d0ebbd65b50305adc2ab9db188ce4); results are pending. No production code or transport policy changed.
+
 ## Immediate WSS credential-change invalidation (2026-11-28)
 
 - `CompanionHostService` now emits device-change notifications after successful v1/v2 credential issuance or reissue and after revocation; callbacks run outside the host lifecycle lock.
