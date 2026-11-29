@@ -1,7 +1,7 @@
 ## Credential reissue invalidation regression (2026-11-29; CI pending)
 
 - [x] Added a WSS test for re-pairing the same device: the old credential stops verifying, the new credential verifies, and its already-authenticated idle socket closes with policy code 1008.
-- [ ] GitHub Actions validation for test commit [6f6189d](https://github.com/song-nguyet/emrg/commit/6f6189d5016d0ebbd65b50305adc2ab9db188ce4) is pending. No production code or authorization policy changed.
+- [ ] GitHub Actions [#46215405400](https://github.com/song-nguyet/emrg/actions/runs/46215405400): host tests passed on Ubuntu (430 passed) and Windows (423 passed, 7 skipped); the new reissue regression passed on both. Electron main/preload tests, renderer tests, TypeScript check and production build passed. The Node suite-count guard was still running at the last check; full workflow completion remains unconfirmed. No production code or authorization policy changed.
 
 ## Immediate WSS credential-change invalidation (2026-11-28)
 
