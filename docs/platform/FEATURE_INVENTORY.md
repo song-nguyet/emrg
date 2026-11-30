@@ -1,7 +1,12 @@
-## Credential reissue invalidation regression (2026-11-29; CI pending)
+## Multi-socket credential reissue isolation regression (2026-11-30; CI pending)
+
+- [x] Added a WSS regression with two authenticated sockets for one device and one unrelated device; reissue must close both matching sockets with code 1008 while preserving the unrelated connection until listener shutdown.
+- [ ] GitHub Actions validation for this test is pending. No production code or authorization policy changed; no local pytest run was available.
+
+## Credential reissue invalidation regression (2026-11-29; CI passed)
 
 - [x] Added a WSS test for re-pairing the same device: the old credential stops verifying, the new credential verifies, and its already-authenticated idle socket closes with policy code 1008.
-- [ ] GitHub Actions [#46215405400](https://github.com/song-nguyet/emrg/actions/runs/46215405400): host tests passed on Ubuntu (430 passed) and Windows (423 passed, 7 skipped); the new reissue regression passed on both. Electron main/preload tests, renderer tests, TypeScript check and production build passed. The Node suite-count guard was still running at the last check; full workflow completion remains unconfirmed. No production code or authorization policy changed.
+- [x] GitHub Actions [#46215405400](https://github.com/song-nguyet/emrg/actions/runs/46215405400) completed successfully: Ubuntu host tests 430 passed; Windows host tests 423 passed, 7 skipped; Electron main/preload, renderer tests, TypeScript check, production build and Node suite-count guard passed. Existing renderer chunk-size warning (>500 KB) remains. No production code or authorization policy changed.
 
 ## Immediate WSS credential-change invalidation (2026-11-28)
 

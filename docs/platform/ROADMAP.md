@@ -1,7 +1,12 @@
-## Credential reissue socket invalidation regression (2026-11-29; CI pending)
+## Multi-socket credential reissue isolation regression (2026-11-30; CI pending)
+
+- Added a WSS regression with two authenticated idle sockets for the same device plus a third socket for an unrelated device. Reissuing the first device's credential must close both matching sockets with policy code 1008, leave the unrelated socket authenticated and connected, and clear tracking after each handler exits.
+- The test also verifies that the previous credential no longer verifies and the newly issued credential does. This is test-only coverage; no listener, credential, network-bind or authorization behavior changed. CI validation for this commit is pending; no local pytest run was available.
+
+## Credential reissue socket invalidation regression (2026-11-29; CI passed)
 
 - Added a WSS regression test that authenticates an idle socket with the current device credential, re-pairs the same device through the host-approved v1 flow, and verifies that the old credential no longer authenticates while the new credential does.
-- The test asserts that the already-authenticated idle socket is closed with policy code 1008 and that listener connection tracking is cleared. This verifies the documented reissue path, not only revocation. GitHub Actions [#46215405400](https://github.com/song-nguyet/emrg/actions/runs/46215405400) has passed the host test matrix on the test commit: Ubuntu 430 passed; Windows 423 passed, 7 skipped. The new reissue test passed on both platforms. Electron main/preload tests, renderer tests, TypeScript check and renderer production build also passed; the documented Node suite-count guard was still running at the last check. No local pytest run was available. No production code or transport policy changed.
+- The test asserts that the already-authenticated idle socket is closed with policy code 1008 and that listener connection tracking is cleared. This verifies the documented reissue path, not only revocation. GitHub Actions [#46215405400](https://github.com/song-nguyet/emrg/actions/runs/46215405400) completed successfully: Ubuntu host tests 430 passed; Windows host tests 423 passed, 7 skipped; Electron main/preload, renderer tests, TypeScript check, renderer production build and Node suite-count guard all passed. The build emitted the existing >500 KB chunk-size warning. No local pytest run was available. No production code or transport policy changed.
 
 ## Immediate WSS credential-change invalidation (2026-11-28)
 

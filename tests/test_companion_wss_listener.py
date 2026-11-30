@@ -1692,6 +1692,100 @@ def test_wss_reissue_closes_authenticated_idle_socket_immediately(tmp_path):
     asyncio.run(run())
 
 
+def test_wss_reissue_closes_all_authenticated_sockets_for_device_only(tmp_path):
+    async def run():
+        host = CompanionHostService(tmp_path / "registry-reissue-multiple.json")
+        host.enable()
+        old_credential = host.registry.issue(
+            device_id="phone-multi", workspace_id="ws-multi",
+            cwd=str(tmp_path), scopes={"status"})
+        other_credential = host.registry.issue(
+            device_id="phone-other", workspace_id="ws-other",
+            cwd=str(tmp_path), scopes={"status"})
+        listener = _listener(tmp_path, host)
+        listener._loop = asyncio.get_running_loop()
+
+        class Socket:
+            def __init__(self, device_id, credential, nonce):
+                self.auth = {
+                    "type": "auth", "protocol": "1.0", "device_id": device_id,
+                    "credential": credential, "client_nonce": nonce,
+                }
+                self.calls = 0
+                self.sent = []
+                self.closed = []
+                self.authenticated = asyncio.Event()
+                self.close_event = asyncio.Event()
+
+            async def recv(self):
+                self.calls += 1
+                if self.calls == 1:
+                    return json.dumps(self.auth)
+                await self.close_event.wait()
+                raise asyncio.TimeoutError()
+
+            async def send(self, data):
+                assert isinstance(data, str)
+                self.sent.append(json.loads(data))
+                self.authenticated.set()
+
+            async def close(self, *, code, reason):
+                self.closed.append((code, reason))
+                self.close_event.set()
+
+        same_device_sockets = [
+            Socket("phone-multi", old_credential, "nonce-multi-a-1234"),
+            Socket("phone-multi", old_credential, "nonce-multi-b-1234"),
+        ]
+        other_device_socket = Socket(
+            "phone-other", other_credential, "nonce-other-device-1234")
+        sockets = [*same_device_sockets, other_device_socket]
+        handlers = [asyncio.create_task(listener._handle(ws)) for ws in sockets]
+        await asyncio.gather(*(
+            asyncio.wait_for(ws.authenticated.wait(), timeout=1) for ws in sockets
+        ))
+
+        assert listener.active_connections == 3
+        assert set(listener._authenticated_clients.values()) == {
+            "phone-multi", "phone-other",
+        }
+
+        pending = host.begin_pairing(
+            workspace_id="ws-multi", cwd=str(tmp_path), scopes={"status"})
+        assert host.decide_pairing(pending["pairing_id"], approved=True) is True
+        new_credential = host.redeem_pairing(
+            pairing_id=pending["pairing_id"],
+            pairing_secret=pending["pairing_secret"],
+            device_id="phone-multi",
+        )
+        assert new_credential != old_credential
+        assert host.registry.verify(
+            device_id="phone-multi", credential=old_credential) is None
+        assert host.registry.verify(
+            device_id="phone-multi", credential=new_credential) is not None
+
+        await asyncio.gather(*(
+            asyncio.wait_for(handler, timeout=1) for handler in handlers[:2]
+        ))
+        expected_close = [(1008, "Device authorization changed")]
+        assert [ws.closed for ws in same_device_sockets] == [
+            expected_close, expected_close,
+        ]
+        assert other_device_socket.closed == []
+        assert listener._authenticated_clients == {
+            other_device_socket: "phone-other",
+        }
+        assert listener.active_connections == 1
+
+        await listener.close()
+        await asyncio.wait_for(handlers[2], timeout=1)
+        assert other_device_socket.closed == [(1001, "Listener stopped")]
+        assert listener.active_connections == 0
+        assert listener._authenticated_clients == {}
+
+    asyncio.run(run())
+
+
 def test_wss_revocation_closes_authenticated_idle_socket_immediately(tmp_path):
     async def run():
         host = CompanionHostService(tmp_path / "registry-revoke-idle.json")
