@@ -114,3 +114,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - `awaitCompanionReply` subscribes to the correlated reply stream and epoch before sending. It returns `null` when the epoch changes, prefers invalidation over a late reply if both become ready together, and cancels/joins both collectors on success, refusal, timeout, send exception, or parent cancellation.
 - JVM tests cover disconnect/reconnect invalidation and a late same-request-ID reply, in addition to request correlation, timeout, refusal, cancellation and send-exception cleanup.
 - The send-exception cleanup test initially used `assertSame` for the exception instance. CI #45927838908 showed coroutine stack-trace recovery can produce a distinct instance with the same exception type/message; the assertion was corrected in `7067c95a28e94ae016df3138ff25f663575c1782`. CI #45928193631 passed all 195 JVM tests, lint, APK assembly and signature verification.
+
+## Pairing v2 multi-socket credential rotation regression (2026-12-01)
+
+- Added a WSS integration regression that keeps two authenticated sockets open for one device and a third socket open for another device while a host-approved P-256 pairing-v2 transaction reissues the first device's credential.
+- The test drives the real pairing-v2 request/challenge/host-approval/redeem path, verifies the old credential is invalid and the new credential is valid, and asserts both old sockets close with policy code 1008 while the unrelated device remains connected.
+- This is host-side mocked-WebSocket coverage only; it does not replace Android Keystore or physical Android-to-Windows E2E validation. CI for this commit is pending.
+

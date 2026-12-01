@@ -1840,3 +1840,150 @@ def test_wss_revocation_closes_authenticated_idle_socket_immediately(tmp_path):
         await listener.close()
 
     asyncio.run(run())
+
+def test_wss_pairing_v2_reissue_closes_all_authenticated_sockets_for_device_only(tmp_path):
+    import base64
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    async def run():
+        host = CompanionHostService(tmp_path / "registry-v2-reissue-multiple.json")
+        host.enable()
+        old_credential = host.registry.issue(
+            device_id="phone-v2-multi", workspace_id="ws-v2-multi",
+            cwd=str(tmp_path), scopes={"status"})
+        other_credential = host.registry.issue(
+            device_id="phone-v2-other", workspace_id="ws-v2-other",
+            cwd=str(tmp_path), scopes={"status"})
+        listener = _listener(tmp_path, host)
+        listener._loop = asyncio.get_running_loop()
+
+        class AuthenticatedSocket:
+            def __init__(self, device_id, credential, nonce):
+                self.auth = {
+                    "type": "auth", "protocol": "1.0", "device_id": device_id,
+                    "credential": credential, "client_nonce": nonce,
+                }
+                self.calls = 0
+                self.sent = []
+                self.closed = []
+                self.authenticated = asyncio.Event()
+                self.close_event = asyncio.Event()
+
+            async def recv(self):
+                self.calls += 1
+                if self.calls == 1:
+                    return json.dumps(self.auth)
+                await self.close_event.wait()
+                raise asyncio.TimeoutError()
+
+            async def send(self, data):
+                assert isinstance(data, str)
+                self.sent.append(json.loads(data))
+                self.authenticated.set()
+
+            async def close(self, *, code, reason):
+                self.closed.append((code, reason))
+                self.close_event.set()
+
+        same_device_sockets = [
+            AuthenticatedSocket(
+                "phone-v2-multi", old_credential, "nonce-v2-multi-a-1234"),
+            AuthenticatedSocket(
+                "phone-v2-multi", old_credential, "nonce-v2-multi-b-1234"),
+        ]
+        other_device_socket = AuthenticatedSocket(
+            "phone-v2-other", other_credential, "nonce-v2-other-1234")
+        sockets = [*same_device_sockets, other_device_socket]
+        handlers = [asyncio.create_task(listener._handle(ws)) for ws in sockets]
+        await asyncio.gather(*(
+            asyncio.wait_for(ws.authenticated.wait(), timeout=1) for ws in sockets
+        ))
+
+        assert listener.active_connections == 3
+        assert set(listener._authenticated_clients.values()) == {
+            "phone-v2-multi", "phone-v2-other",
+        }
+
+        transaction = host.begin_pairing_v2(
+            host_identity="host-v2-test", workspace_id="ws-v2-multi",
+            cwd=str(tmp_path), scopes={"status"})
+        private_key = ec.generate_private_key(ec.SECP256R1())
+        public_der = private_key.public_key().public_bytes(
+            serialization.Encoding.DER,
+            serialization.PublicFormat.SubjectPublicKeyInfo)
+        enc = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+        request = {
+            "type": "pairing.request", "protocol": "2.0",
+            "pairing_id": transaction["pairing_id"], "device_id": "phone-v2-multi",
+            "key_algorithm": "P-256", "public_key": enc(public_der),
+            "requested_scopes": ["status"], "client_nonce": enc(b"n" * 32),
+        }
+
+        class PairingSocket:
+            def __init__(self, frame):
+                self.frame = json.dumps(frame)
+                self.sent = []
+                self.closed = []
+
+            async def recv(self):
+                return self.frame
+
+            async def send(self, data):
+                assert isinstance(data, str)
+                self.sent.append(json.loads(data))
+
+            async def close(self, **kwargs):
+                self.closed.append(kwargs)
+
+        request_socket = PairingSocket(request)
+        await listener._session(request_socket)
+        challenge_response = request_socket.sent[0]
+        assert challenge_response["type"] == "pairing.challenge"
+        assert host.pending_pairings_v2()[0]["approved"] is None
+
+        assert host.decide_pairing_v2(transaction["pairing_id"], approved=True)
+        challenge = base64.urlsafe_b64decode(
+            challenge_response["challenge"]
+            + "=" * (-len(challenge_response["challenge"]) % 4))
+        signature = private_key.sign(challenge, ec.ECDSA(hashes.SHA256()))
+        redeem = {
+            "type": "pairing.redeem", "protocol": "2.0",
+            "pairing_id": transaction["pairing_id"], "device_id": "phone-v2-multi",
+            "challenge_id": challenge_response["challenge_id"],
+            "signature": enc(signature),
+        }
+        redeem_socket = PairingSocket(redeem)
+        await listener._session(redeem_socket)
+        credential_response = redeem_socket.sent[0]
+        assert credential_response["type"] == "pairing.credential"
+        new_credential = credential_response["credential"]
+
+        assert new_credential != old_credential
+        assert host.registry.verify(
+            device_id="phone-v2-multi", credential=old_credential) is None
+        assert host.registry.verify(
+            device_id="phone-v2-multi", credential=new_credential) is not None
+
+        await asyncio.gather(*(
+            asyncio.wait_for(handler, timeout=1) for handler in handlers[:2]
+        ))
+        expected_close = [(1008, "Device authorization changed")]
+        assert [ws.closed for ws in same_device_sockets] == [
+            expected_close, expected_close,
+        ]
+        assert other_device_socket.closed == []
+        assert listener._authenticated_clients == {
+            other_device_socket: "phone-v2-other",
+        }
+        assert listener.active_connections == 1
+
+        await listener.close()
+        await asyncio.wait_for(handlers[2], timeout=1)
+        assert other_device_socket.closed == [(1001, "Listener stopped")]
+        assert listener.active_connections == 0
+        assert listener._authenticated_clients == {}
+
+    asyncio.run(run())
+

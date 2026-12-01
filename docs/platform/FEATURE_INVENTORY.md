@@ -137,6 +137,7 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Read-only `sessions.list` WSS dispatch uses the approved credential's stored workspace path (never a client-supplied cwd), requires the `sessions.list` scope and returns correlated, allowlisted metadata (max 200 records; bounded text and message counts); tests cover workspace binding, data redaction and unauthorized dispatch.
 - [x] Local pairing transaction bounds workspace/device/secret inputs, rejects malformed UTF-8 and invalid scope collections, and validates approval/cancellation IDs and strict boolean decisions; regression tests cover malformed inputs and one-time approval.
 - [x] Active WSS device sessions revalidate the authenticated device's current registry authorization before each request; host-service credential issue/reissue and revocation also notify the listener to close matching authenticated sockets immediately, including idle sockets. Registry read failures fail closed; tests cover service notifications and idle-socket revocation.
+- [x] Pairing-v2 credential reissue regression covers two simultaneous authenticated sockets for the rotated device and verifies an unrelated device's socket remains open; physical Android and live Windows E2E remain open.
 - [x] WSS session listing returns only bounded, allowlisted metadata; local cwd, transcripts, and arbitrary meta fields are excluded.
 
 ## Trusted local Companion control bridge
