@@ -138,7 +138,7 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Local pairing transaction bounds workspace/device/secret inputs, rejects malformed UTF-8 and invalid scope collections, and validates approval/cancellation IDs and strict boolean decisions; regression tests cover malformed inputs and one-time approval.
 - [x] Active WSS device sessions revalidate the authenticated device's current registry authorization before each request; host-service credential issue/reissue and revocation also notify the listener to close matching authenticated sockets immediately, including idle sockets. Registry read failures fail closed; tests cover service notifications and idle-socket revocation.
 - [x] Pairing-v2 credential reissue regression covers two simultaneous authenticated sockets for the rotated device and verifies an unrelated device's socket remains open; physical Android and live Windows E2E remain open.
-- [x] CI run #46559228228 has passed both Ubuntu and Windows host-security jobs and all GUI checks through renderer production build; final Node-suite count guard was still running at the documented snapshot. No local test execution or physical-device validation was performed.
+- [x] CI run [#46559228228](https://github.com/song-nguyet/emrg/actions/runs/46559228228) completed successfully: Ubuntu and Windows host-security jobs, Electron main/preload tests, renderer unit tests, TypeScript check, renderer production build and measured Node-suite count guard all passed. No local test execution or physical-device validation was performed.
 - [x] WSS session listing returns only bounded, allowlisted metadata; local cwd, transcripts, and arbitrary meta fields are excluded.
 
 ## Trusted local Companion control bridge
