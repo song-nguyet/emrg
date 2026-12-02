@@ -168,3 +168,9 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Correlated request helper cancels and joins reply/epoch collectors on all exit paths; late replies from an invalidated connection cannot complete the pending request after the epoch change.
 - [x] JVM regression coverage includes connection-epoch invalidation and late reply rejection, plus existing matching request ID, terminal error/result, refusal, timeout, parent cancellation and send-exception cleanup cases.
 - [x] Android CI verification completed in [#45928193631](https://github.com/song-nguyet/emrg/actions/runs/45928193631): APK assembly, shared signature verification, all 195 JVM tests, lint and artifact uploads passed. No local Gradle build or physical-device/E2E test was performed.
+
+## Android host policy-close lifecycle integration (2026-12-02; CI pending)
+
+- [x] CompanionConnectionLifecycle is the shared state/epoch gate used by CompanionConnection; authenticated-to-non-authenticated transitions, explicit disconnects, and reconnect attempts invalidate pending request epochs, while the final epoch check and send are serialized.
+- [x] Added a mock WebSocket factory seam with the production default still using OkHttp. A JVM integration regression invokes the real pinned-client listener callbacks with test handshake metadata, authenticates, then delivers host close code 1008; it verifies request invalidation, collector cleanup, late-reply rejection, and refusal of subsequent chat sends.
+- [ ] Android CI for this regression is pending. This does not prove a physical TLS session, Android Keystore behavior, or live Android-to-Windows interoperability.
