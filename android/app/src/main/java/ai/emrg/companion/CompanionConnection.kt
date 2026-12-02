@@ -21,10 +21,8 @@ import org.json.JSONObject
 internal class CompanionConnection(context: Context) {
     private val credentialStore = AndroidKeystoreCredentialStore(context.applicationContext)
 
-    private val _state = MutableStateFlow(RemoteSocketState.CLOSED)
-    // Monotonic request epoch invalidates in-flight replies on disconnect/reconnect.
-    private val _requestEpoch = MutableStateFlow(0L)
-    val state: StateFlow<RemoteSocketState> = _state.asStateFlow()
+    private val lifecycle = CompanionConnectionLifecycle()
+    val state: StateFlow<RemoteSocketState> = lifecycle.state
 
     private val _pairedHost = MutableStateFlow<PairedHost?>(null)
     val pairedHost: StateFlow<PairedHost?> = _pairedHost.asStateFlow()
@@ -39,24 +37,19 @@ internal class CompanionConnection(context: Context) {
     private val _lastSessionsResult = MutableStateFlow<String?>(null)
     val lastSessionsResult: StateFlow<String?> = _lastSessionsResult.asStateFlow()
 
-    val isAuthenticated: Boolean get() = _state.value == RemoteSocketState.AUTHENTICATED
+    val isAuthenticated: Boolean get() = lifecycle.isAuthenticated
 
     fun hasScope(scope: PairingScope): Boolean =
-        isAuthenticated && _pairedHost.value?.scopes?.contains(scope) == true
+        lifecycle.isAuthenticated && _pairedHost.value?.scopes?.contains(scope) == true
 
     fun approvedWorkspaceId(): String? =
-        if (isAuthenticated) _pairedHost.value?.approvedWorkspaceId else null
+        if (lifecycle.isAuthenticated) _pairedHost.value?.approvedWorkspaceId else null
 
     private val socket: PinnedRemoteWebSocket = PinnedRemoteWebSocket(
         credentialStore = credentialStore,
         listener = object : RemoteSocketListener {
             override fun onState(state: RemoteSocketState, safeMessage: String?) {
-                synchronized(this@CompanionConnection) {
-                    if (_state.value == RemoteSocketState.AUTHENTICATED && state != RemoteSocketState.AUTHENTICATED) {
-                        _requestEpoch.value += 1
-                    }
-                    _state.value = state
-                }
+                lifecycle.onSocketState(state)
                 if (state == RemoteSocketState.AUTHENTICATED) {
                     refreshStatusAndSessions()
                 }
@@ -82,16 +75,15 @@ internal class CompanionConnection(context: Context) {
     @Synchronized
     fun connect(host: PairedHost) {
         // Invalidate requests from the previous socket before opening a new attempt.
-        _requestEpoch.value += 1
+        lifecycle.beginConnect()
         _pairedHost.value = host
         socket.connect(host)
     }
 
     @Synchronized
     fun disconnect() {
-        _requestEpoch.value += 1
+        lifecycle.disconnect()
         socket.close()
-        _state.value = RemoteSocketState.CLOSED
     }
 
     fun close() = disconnect()
@@ -115,13 +107,10 @@ internal class CompanionConnection(context: Context) {
         timeoutMs: Long = 30_000,
         send: () -> Boolean,
     ): ProtocolFrame? {
-        val expectedEpoch = _requestEpoch.value
-        return awaitCompanionReply(frames, requestId, timeoutMs, _requestEpoch, expectedEpoch) {
-            // Serialize the epoch check + send with connect/disconnect. A request
-            // captured on an old socket must never be sent through a newly paired one.
-            synchronized(this) {
-                _requestEpoch.value == expectedEpoch && send()
-            }
+        val expectedEpoch = lifecycle.requestEpoch.value
+        return awaitCompanionReply(frames, requestId, timeoutMs, lifecycle.requestEpoch, expectedEpoch) {
+            // Serialize the epoch check + send with socket-state and lifecycle changes.
+            lifecycle.sendIfCurrent(expectedEpoch, send)
         }
     }
 
