@@ -57,6 +57,11 @@ internal interface RemoteSocketListener {
     fun onFrame(frame: ProtocolFrame)
 }
 
+/** Narrow transport seam so lifecycle callbacks can be exercised without a live socket. */
+internal fun interface RemoteWebSocketFactory {
+    fun open(client: OkHttpClient, request: Request, listener: WebSocketListener): WebSocket
+}
+
 internal enum class RemoteSocketState {
     CONNECTING, TLS_IDENTITY_VERIFIED, AUTHENTICATING, AUTHENTICATED,
     AUTH_REJECTED, IDENTITY_REJECTED, CLOSED, FAILED,
@@ -76,6 +81,9 @@ internal class PinnedRemoteWebSocket(
     private val credentialStore: CredentialStore,
     private val listener: RemoteSocketListener,
     private val client: OkHttpClient = defaultClient(),
+    private val webSocketFactory: RemoteWebSocketFactory = RemoteWebSocketFactory { httpClient, request, socketListener ->
+        httpClient.newWebSocket(request, socketListener)
+    },
 ) {
     @Volatile private var socket: WebSocket? = null
     @Volatile private var pairedHost: PairedHost? = null
@@ -101,7 +109,7 @@ internal class PinnedRemoteWebSocket(
 
         val request = Request.Builder().url(host.endpoint).build()
         val pinnedClient = createPinnedClient(client, host.hostFingerprintSha256)
-        socket = pinnedClient.newWebSocket(request, object : WebSocketListener() {
+        socket = webSocketFactory.open(pinnedClient, request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (attemptGeneration != generation) { webSocket.cancel(); return }
                 val peerCerts = response.handshake?.peerCertificates.orEmpty()
