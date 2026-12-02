@@ -121,3 +121,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - The test drives the real pairing-v2 request/challenge/host-approval/redeem path, verifies the old credential is invalid and the new credential is valid, and asserts both old sockets close with policy code 1008 while the unrelated device remains connected.
 - This is host-side mocked-WebSocket coverage only; it does not replace Android Keystore or physical Android-to-Windows E2E validation. GitHub Actions [run #46559228228](https://github.com/song-nguyet/emrg/actions/runs/46559228228) completed successfully: Ubuntu and Windows host-security jobs, Electron main/preload tests, renderer unit tests, TypeScript check, renderer production build, and the measured Node-suite count guard all passed. No local test execution or physical-device validation was performed.
 
+
+## Android host policy-close request invalidation (2026-12-02; CI pending)
+
+- Extracted CompanionConnectionLifecycle as the shared state/epoch gate used by CompanionConnection; authenticated-to-non-authenticated socket transitions, explicit disconnects, and reconnect attempts invalidate the request epoch. The final epoch check and send execute under the same monitor.
+- Added a narrow RemoteWebSocketFactory seam whose production default still delegates to OkHttp. The JVM mock-transport regression drives the actual PinnedRemoteWebSocket listener callbacks through a test-certificate handshake, auth.ok, and host onClosing(1008).
+- The regression verifies the pending correlated request returns null, its frame collector is removed, the epoch advances, late same-ID replies cannot complete it, and new chat sends are refused after the policy close. No automatic replay or reconnect was added.
+- CI is pending for the code commit. This is a JVM callback/mock-transport test, not a physical TLS connection, Android Keystore validation, or live Android-to-Windows E2E test.
