@@ -1,6 +1,22 @@
 package ai.emrg.companion
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import okhttp3.CipherSuite
+import okhttp3.Handshake
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.TlsVersion
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -9,6 +25,40 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
 class PinnedRemoteWebSocketTest {
+    private class TestCredentialStore : CredentialStore {
+        override fun put(alias: String, credential: String) = Unit
+        override fun get(alias: String): String = "credential-test"
+        override fun delete(alias: String) = Unit
+    }
+
+    private class RecordingWebSocket(private val request: Request) : WebSocket {
+        val sentText = mutableListOf<String>()
+        val closeCalls = mutableListOf<Pair<Int, String?>>()
+
+        override fun request(): Request = request
+        override fun queueSize(): Long = 0L
+        override fun send(text: String): Boolean {
+            sentText += text
+            return true
+        }
+        override fun send(bytes: ByteString): Boolean = true
+        override fun close(code: Int, reason: String?): Boolean {
+            closeCalls += code to reason
+            return true
+        }
+        override fun cancel() = Unit
+    }
+
+    private class RecordingWebSocketFactory : RemoteWebSocketFactory {
+        lateinit var listener: WebSocketListener
+        lateinit var webSocket: RecordingWebSocket
+
+        override fun open(client: OkHttpClient, request: Request, listener: WebSocketListener): WebSocket {
+            this.listener = listener
+            webSocket = RecordingWebSocket(request)
+            return webSocket
+        }
+    }
     private class EncodedCertificate(private val bytes: ByteArray) : Certificate("test") {
         override fun getEncoded(): ByteArray = bytes
         override fun verify(key: java.security.PublicKey) = Unit
@@ -280,6 +330,86 @@ class PinnedRemoteWebSocketTest {
                 fail("out-of-contract Batch C frame should be rejected")
             } catch (_: IllegalArgumentException) { }
         }
+    }
+
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun hostPolicyCloseInvalidatesAuthenticatedRequestAndRejectsLateReply() = runTest {
+        val certificate = testCertificate()
+        val host = PairedHost(
+            endpoint = "wss://host.example",
+            hostFingerprintSha256 = PinnedRemoteWebSocket.certificateFingerprint(certificate),
+            deviceId = "android-policy-close",
+            credentialAlias = "credential",
+            scopes = setOf(PairingScope.SEND_CHAT),
+            approvedWorkspaceId = "workspace-approved",
+            approvedCwd = "/approved",
+        )
+        val lifecycle = CompanionConnectionLifecycle()
+        val frames = MutableSharedFlow<ProtocolFrame>(extraBufferCapacity = 4)
+        val socketListener = object : RemoteSocketListener {
+            override fun onState(state: RemoteSocketState, safeMessage: String?) {
+                lifecycle.onSocketState(state)
+            }
+
+            override fun onFrame(frame: ProtocolFrame) {
+                frames.tryEmit(frame)
+            }
+        }
+        val factory = RecordingWebSocketFactory()
+        val remote = PinnedRemoteWebSocket(
+            credentialStore = TestCredentialStore(),
+            listener = socketListener,
+            webSocketFactory = factory,
+        )
+
+        lifecycle.beginConnect()
+        remote.connect(host)
+        val handshake = Handshake.get(
+            TlsVersion.TLS_1_3,
+            CipherSuite.TLS_AES_128_GCM_SHA256,
+            listOf(certificate),
+            emptyList(),
+        )
+        val response = Response.Builder()
+            .request(factory.webSocket.request())
+            .protocol(Protocol.HTTP_1_1)
+            .code(101)
+            .message("Switching Protocols")
+            .handshake(handshake)
+            .build()
+        factory.listener.onOpen(factory.webSocket, response)
+        factory.listener.onMessage(
+            factory.webSocket,
+            """{"type":"auth.ok","protocol":"1.0","workspace_id":"workspace-approved","scopes":["chat.send"]}""",
+        )
+
+        assertEquals(RemoteSocketState.AUTHENTICATED, lifecycle.state.value)
+        assertEquals(1, factory.webSocket.sentText.size)
+        val requestEpoch = lifecycle.requestEpoch.value
+        val pending = async {
+            awaitCompanionReply(frames, "pending-request", 30_000, lifecycle.requestEpoch, requestEpoch) {
+                lifecycle.sendIfCurrent(requestEpoch) { true }
+            }
+        }
+        runCurrent()
+        assertEquals(1, frames.subscriptionCount.value)
+
+        // This is the exact callback path used when the host closes an idle socket
+        // after credential reissue/revocation. The request must stop before a late reply.
+        factory.listener.onClosing(factory.webSocket, 1008, "device credential changed")
+        runCurrent()
+
+        assertNull(pending.await())
+        assertEquals(RemoteSocketState.CLOSED, lifecycle.state.value)
+        assertEquals(requestEpoch + 1, lifecycle.requestEpoch.value)
+        assertEquals(0, frames.subscriptionCount.value)
+        assertEquals(listOf(1008 to null), factory.webSocket.closeCalls)
+        assertFalse(remote.sendTask(TaskCommand("new-request", "/approved", "must not send")))
+
+        assertTrue(frames.tryEmit(frame("status.result", "pending-request")))
+        assertEquals(0, frames.subscriptionCount.value)
     }
 
     @Test fun missingFrameTypeIsRejectedInEveryAuthenticationState() {
