@@ -174,3 +174,8 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] CompanionConnectionLifecycle is the shared state/epoch gate used by CompanionConnection; authenticated-to-non-authenticated transitions, explicit disconnects, and reconnect attempts invalidate pending request epochs, while the final epoch check and send are serialized.
 - [x] Added a mock WebSocket factory seam with the production default still using OkHttp. A JVM integration regression invokes the real pinned-client listener callbacks with test handshake metadata, authenticates, then delivers host close code 1008; it verifies request invalidation, collector cleanup, late-reply rejection, and refusal of subsequent chat sends.
 - [ ] Android CI for this regression is pending. This does not prove a physical TLS session, Android Keystore behavior, or live Android-to-Windows interoperability.
+
+## Android transport generation isolation (2026-12-03)
+
+- [x] Regression source added for stale close callbacks from a replaced socket generation; the test asserts the newer connection remains `CONNECTING` when the old listener later reports policy close `1008`.
+- [ ] Execution evidence is pending. Do not mark this case Tested until Android JVM CI passes; no physical-device or live Windows interoperability claim is made.
