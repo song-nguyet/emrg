@@ -128,3 +128,8 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Added a narrow RemoteWebSocketFactory seam whose production default still delegates to OkHttp. The JVM mock-transport regression drives the actual PinnedRemoteWebSocket listener callbacks through a test-certificate handshake, auth.ok, and host onClosing(1008).
 - The regression verifies the pending correlated request returns null, its frame collector is removed, the epoch advances, late same-ID replies cannot complete it, and new chat sends are refused after the policy close. No automatic replay or reconnect was added.
 - CI is pending for the code commit. This is a JVM callback/mock-transport test, not a physical TLS connection, Android Keystore validation, or live Android-to-Windows E2E test.
+
+## Android stale-socket callback guard (2026-12-03)
+
+- [x] Added a JVM regression test proving a delayed `onClosing(1008)` callback from a replaced WebSocket generation cannot change the active connection state.
+- [ ] Android CI execution, Gradle build, lint, physical-device Keystore validation, and live Android–Windows E2E remain pending. The test is committed but has not been executed in this environment.
