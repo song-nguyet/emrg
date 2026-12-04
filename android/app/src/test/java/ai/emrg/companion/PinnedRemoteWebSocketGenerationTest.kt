@@ -5,6 +5,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.ByteString
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,7 +20,7 @@ class PinnedRemoteWebSocketGenerationTest {
         override fun request(): Request = request
         override fun queueSize(): Long = 0
         override fun send(text: String): Boolean = true
-        override fun send(bytes: okio.ByteString): Boolean = true
+        override fun send(bytes: ByteString): Boolean = true
         override fun close(code: Int, reason: String?): Boolean = true
         override fun cancel() = Unit
     }
@@ -34,7 +35,7 @@ class PinnedRemoteWebSocketGenerationTest {
     }
 
     @Test
-    fun callbackFromReplacedSocketCannotCloseTheNewConnectionGeneration() {
+    fun callbacksFromReplacedSocketCannotMutateTheNewConnectionGeneration() {
         val certificateStream = javaClass.classLoader!!.getResourceAsStream("companion-test-cert.pem")
             ?: throw AssertionError("test certificate fixture missing")
         val certificate = certificateStream.use {
@@ -51,11 +52,14 @@ class PinnedRemoteWebSocketGenerationTest {
             approvedCwd = "/approved",
         )
         val states = mutableListOf<RemoteSocketState>()
+        var receivedFrames = 0
         val listener = object : RemoteSocketListener {
             override fun onState(state: RemoteSocketState, safeMessage: String?) {
                 states += state
             }
-            override fun onFrame(frame: ProtocolFrame) = Unit
+            override fun onFrame(frame: ProtocolFrame) {
+                receivedFrames += 1
+            }
         }
         val factory = Factory()
         val remote = PinnedRemoteWebSocket(
@@ -66,17 +70,27 @@ class PinnedRemoteWebSocketGenerationTest {
 
         remote.connect(host)
         val oldListener = factory.listeners.single()
+        val oldSocket = factory.sockets.first()
         remote.connect(host)
+        val activeSocket = factory.sockets.last()
         assertEquals(2, factory.listeners.size)
         assertEquals(RemoteSocketState.CONNECTING, states.last())
+        val stateCountAfterReconnect = states.size
 
-        oldListener.onClosing(factory.sockets.first(), 1008, "stale credential revoked")
+        // Every asynchronous callback family must be fenced by the captured generation.
+        oldListener.onClosing(oldSocket, 1008, "stale credential revoked")
+        oldListener.onFailure(oldSocket, IllegalStateException("stale socket failure"), null)
+        oldListener.onMessage(oldSocket, ByteString.encodeUtf8("stale binary frame"))
+        oldListener.onMessage(oldSocket, "{not-json}")
 
         assertEquals(
-            "A callback from the replaced socket must not mutate the active connection state",
+            "Callbacks from a replaced socket must not mutate the active connection state",
             RemoteSocketState.CONNECTING,
             states.last(),
         )
-        assertEquals(2, states.count { it == RemoteSocketState.CONNECTING })
+        assertEquals(stateCountAfterReconnect, states.size)
+        assertEquals("Stale frames must not reach application subscribers", 0, receivedFrames)
+        // The current socket remains the one owned by the active generation.
+        assertEquals(activeSocket, factory.sockets.last())
     }
 }
