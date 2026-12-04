@@ -133,3 +133,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 
 - [x] Added a JVM regression test proving a delayed `onClosing(1008)` callback from a replaced WebSocket generation cannot change the active connection state.
 - [ ] Android CI execution, Gradle build, lint, physical-device Keystore validation, and live Android–Windows E2E remain pending. The test is committed but has not been executed in this environment.
+
+
+## Android stale WebSocket callback-family regression (2026-12-04)
+
+- Expanded the generation-isolation JVM regression to deliver four callbacks from the replaced socket after reconnect: policy `onClosing(1008)`, `onFailure`, binary `onMessage`, and malformed text `onMessage`.
+- The test asserts that none of these stale callbacks changes the active generation's `CONNECTING` state or forwards an application frame. The production listener already checks its captured generation before processing each callback; no production behavior, protocol, retry, credential, TLS or authorization policy changed.
+- GitHub Actions validation for code commit `1e1273a6055baced61c7f23ed145b8c6399b4afa` must be checked before marking this regression tested. No local Gradle execution or physical-device test was available.
