@@ -179,3 +179,10 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 
 - [x] Regression source added for stale close callbacks from a replaced socket generation; the test asserts the newer connection remains `CONNECTING` when the old listener later reports policy close `1008`.
 - [ ] Execution evidence is pending. Do not mark this case Tested until Android JVM CI passes; no physical-device or live Windows interoperability claim is made.
+
+
+## Android transport generation isolation (2026-12-04)
+
+- [x] Source inspection confirms each asynchronous OkHttp callback (`onOpen`, text/binary `onMessage`, `onClosing`, `onFailure`) compares its captured connection generation before mutating state or forwarding frames.
+- [x] JVM regression source now exercises stale `onClosing(1008)`, `onFailure`, binary-message and malformed-text callbacks after reconnect; it asserts the active generation remains `CONNECTING` and receives no stale frame.
+- [ ] Do not mark this regression Tested until the Android workflow for code commit `1e1273a6055baced61c7f23ed145b8c6399b4afa` passes. Physical Android Keystore and live Android↔Windows validation remain open.
