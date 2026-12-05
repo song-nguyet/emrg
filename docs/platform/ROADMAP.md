@@ -1,3 +1,9 @@
+## Stale WebSocket upgrade callback regression (2026-12-05)
+
+- Added a JVM mock-transport regression for the delayed `onOpen` callback from a socket replaced by reconnect. The old socket must be cancelled immediately; it must not send the authentication frame or mutate the active generation's state.
+- This adds coverage for the pre-authentication upgrade callback alongside the existing stale close/failure/message callback cases. Production behavior, TLS pinning, authentication, protocol frames and reconnect policy are unchanged.
+- CI and local Gradle execution have not yet been verified for this commit.
+
 ## Multi-socket credential reissue isolation regression (2026-11-30; CI pending)
 
 - Added a WSS regression with two authenticated idle sockets for the same device plus a third socket for an unrelated device. Reissuing the first device's credential must close both matching sockets with policy code 1008, leave the unrelated socket authenticated and connected, and clear tracking after each handler exits.
