@@ -17,12 +17,14 @@ class PinnedRemoteWebSocketGenerationTest {
     }
 
     private class Socket(private val request: Request) : WebSocket {
+        val sentTextFrames = mutableListOf<String>()
+        var cancelled = false
         override fun request(): Request = request
         override fun queueSize(): Long = 0
-        override fun send(text: String): Boolean = true
+        override fun send(text: String): Boolean = true.also { sentTextFrames += text }
         override fun send(bytes: ByteString): Boolean = true
         override fun close(code: Int, reason: String?): Boolean = true
-        override fun cancel() = Unit
+        override fun cancel() { cancelled = true }
     }
 
     private class Factory : RemoteWebSocketFactory {
@@ -32,6 +34,56 @@ class PinnedRemoteWebSocketGenerationTest {
             listeners += listener
             return Socket(request).also(sockets::add)
         }
+    }
+
+    @Test
+    fun staleOnOpenCancelsOldSocketWithoutStartingAuthentication() {
+        val certificateStream = javaClass.classLoader!!.getResourceAsStream("companion-test-cert.pem")
+            ?: throw AssertionError("test certificate fixture missing")
+        val certificate = certificateStream.use {
+            java.security.cert.CertificateFactory.getInstance("X.509")
+                .generateCertificate(it) as java.security.cert.X509Certificate
+        }
+        val host = PairedHost(
+            endpoint = "wss://host.example",
+            hostFingerprintSha256 = PinnedRemoteWebSocket.certificateFingerprint(certificate),
+            deviceId = "android-generation-open-test",
+            credentialAlias = "credential",
+            scopes = setOf(PairingScope.SEND_CHAT),
+            approvedWorkspaceId = "workspace-approved",
+            approvedCwd = "/approved",
+        )
+        val states = mutableListOf<RemoteSocketState>()
+        val factory = Factory()
+        val remote = PinnedRemoteWebSocket(
+            credentialStore = Credentials(),
+            listener = object : RemoteSocketListener {
+                override fun onState(state: RemoteSocketState, safeMessage: String?) {
+                    states += state
+                }
+                override fun onFrame(frame: ProtocolFrame) = Unit
+            },
+            webSocketFactory = factory,
+        )
+
+        remote.connect(host)
+        val oldListener = factory.listeners.single()
+        val oldSocket = factory.sockets.single()
+        remote.connect(host)
+        val stateCountAfterReconnect = states.size
+
+        val staleUpgrade = Response.Builder()
+            .request(oldSocket.request())
+            .protocol(okhttp3.Protocol.HTTP_1_1)
+            .code(101)
+            .message("Switching Protocols")
+            .build()
+        oldListener.onOpen(oldSocket, staleUpgrade)
+
+        assertEquals("A replaced socket must be cancelled when its delayed onOpen arrives", true, oldSocket.cancelled)
+        assertEquals("A stale onOpen must not send an auth frame", 0, oldSocket.sentTextFrames.size)
+        assertEquals(stateCountAfterReconnect, states.size)
+        assertEquals(RemoteSocketState.CONNECTING, states.last())
     }
 
     @Test
