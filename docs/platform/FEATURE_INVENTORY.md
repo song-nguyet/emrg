@@ -1,3 +1,8 @@
+## Android stale WebSocket upgrade callback regression (2026-12-05)
+
+- [x] Added a JVM mock-transport test for a delayed `onOpen` callback from a socket replaced by reconnect; it asserts the stale socket is cancelled, no authentication frame is sent, and the active connection state is unchanged.
+- [ ] CI execution and local Gradle execution are pending. This is regression coverage only; no production transport or security behavior changed.
+
 ## Multi-socket credential reissue isolation regression (2026-11-30; CI pending)
 
 - [x] Added a WSS regression with two authenticated sockets for one device and one unrelated device; reissue must close both matching sockets with code 1008 while preserving the unrelated connection until listener shutdown.
