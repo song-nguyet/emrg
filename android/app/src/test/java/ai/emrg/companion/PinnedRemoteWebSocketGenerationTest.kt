@@ -134,6 +134,7 @@ class PinnedRemoteWebSocketGenerationTest {
         oldListener.onFailure(oldSocket, IllegalStateException("stale socket failure"), null)
         oldListener.onMessage(oldSocket, ByteString.encodeUtf8("stale binary frame"))
         oldListener.onMessage(oldSocket, "{not-json}")
+        oldListener.onMessage(oldSocket, """{"type":"status.result","request_id":"stale-request"}""")
 
         assertEquals(
             "Callbacks from a replaced socket must not mutate the active connection state",
