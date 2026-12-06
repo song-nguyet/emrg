@@ -1,3 +1,8 @@
+
+## Android stale-generation valid-frame regression (2026-12-06)
+
+- [x] Extended the mock-transport regression to inject a valid `status.result` text frame from a replaced WebSocket; it must be discarded before application delivery, while the active generation remains unchanged.
+- [ ] CI and local Gradle verification are pending. Test-only coverage; production transport and security behavior are unchanged.
 ## Android stale WebSocket upgrade callback regression (2026-12-05)
 
 - [x] Added a JVM mock-transport test for a delayed `onOpen` callback from a socket replaced by reconnect; it asserts the stale socket is cancelled, no authentication frame is sent, and the active connection state is unchanged.
