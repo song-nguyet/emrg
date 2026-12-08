@@ -196,3 +196,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Source inspection confirms each asynchronous OkHttp callback (`onOpen`, text/binary `onMessage`, `onClosing`, `onFailure`) compares its captured connection generation before mutating state or forwarding frames.
 - [x] JVM regression source now exercises stale `onClosing(1008)`, `onFailure`, binary-message and malformed-text callbacks after reconnect; it asserts the active generation remains `CONNECTING` and receives no stale frame.
 - [ ] Do not mark this regression Tested until the Android workflow for code commit `1e1273a6055baced61c7f23ed145b8c6399b4afa` passes. Physical Android Keystore and live Android↔Windows validation remain open.
+
+
+## Android CI evidence and follow-up (2026-12-08)
+
+- Confirmed Android workflow trigger is correctly configured for pushes to `feat/**` when `android/**` or the workflow changes. The earlier empty workflow lookup used a documentation-only HEAD commit; it did not mean the Android workflow was disabled.
+- Retrieved Android run `47600452080` for code commit `53cbd5add73c2789ce0a3ab047caa9dc616b1461`. `assembleDebug` and shared debug APK signature verification passed. `testDebugUnitTest` failed during Kotlin test compilation with two actionable test-source errors; lint did not run.
+- Corrected the stale-reply fixture to use `ProtocolFrame.parse(...)` and replaced the deprecated Okio `ByteString.encodeUtf8` call with the current `String.encodeUtf8()` extension.
+- Status remains **verification pending** until a subsequent Android workflow passes JVM tests, lint, APK assembly and signature verification. No physical-device or live Android–Windows E2E claim is made.
