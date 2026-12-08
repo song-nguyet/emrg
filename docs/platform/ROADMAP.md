@@ -151,3 +151,11 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Expanded the generation-isolation JVM regression to deliver four callbacks from the replaced socket after reconnect: policy `onClosing(1008)`, `onFailure`, binary `onMessage`, and malformed text `onMessage`.
 - The test asserts that none of these stale callbacks changes the active generation's `CONNECTING` state or forwards an application frame. The production listener already checks its captured generation before processing each callback; no production behavior, protocol, retry, credential, TLS or authorization policy changed.
 - GitHub Actions validation for code commit `1e1273a6055baced61c7f23ed145b8c6399b4afa` must be checked before marking this regression tested. No local Gradle execution or physical-device test was available.
+
+
+## Android CI failure investigation (2026-12-08)
+
+- GitHub Actions run for Android test commit `53cbd5add73c2789ce0a3ab047caa9dc616b1461` was retrieved (run `47600452080`). APK assembly and shared debug-signature verification passed; `testDebugUnitTest` failed at Kotlin test compilation, so lint and APK artifact upload were skipped.
+- Compiler findings: deprecated `ByteString.encodeUtf8` companion call in `PinnedRemoteWebSocketGenerationTest.kt`, and an unresolved `frame(...)` helper in the policy-close late-reply assertion in `PinnedRemoteWebSocketTest.kt`.
+- Fixed the late-reply fixture to parse an explicit `ProtocolFrame` JSON object and migrated the byte-string test to the Okio `String.encodeUtf8()` extension. These are test-only corrections; no production protocol, transport, TLS, credential, scope, or daemon binding behavior changed.
+- Re-run verification is required before marking the regressions Tested. Physical Android Keystore and live Android–Windows E2E remain open.
