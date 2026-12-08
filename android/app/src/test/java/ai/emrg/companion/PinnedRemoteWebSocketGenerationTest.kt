@@ -6,6 +6,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
+import okio.ByteString.Companion.encodeUtf8
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -132,7 +133,7 @@ class PinnedRemoteWebSocketGenerationTest {
         // Every asynchronous callback family must be fenced by the captured generation.
         oldListener.onClosing(oldSocket, 1008, "stale credential revoked")
         oldListener.onFailure(oldSocket, IllegalStateException("stale socket failure"), null)
-        oldListener.onMessage(oldSocket, ByteString.encodeUtf8("stale binary frame"))
+        oldListener.onMessage(oldSocket, "stale binary frame".encodeUtf8())
         oldListener.onMessage(oldSocket, "{not-json}")
         oldListener.onMessage(oldSocket, """{"type":"status.result","request_id":"stale-request"}""")
 
