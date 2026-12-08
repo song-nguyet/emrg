@@ -409,7 +409,7 @@ class PinnedRemoteWebSocketTest {
         assertEquals(listOf(1008 to null), factory.webSocket.closeCalls)
         assertFalse(remote.sendTask(TaskCommand("new-request", "/approved", "must not send")))
 
-        assertTrue(frames.tryEmit(frame("status.result", "pending-request")))
+        assertTrue(frames.tryEmit(ProtocolFrame.parse("""{"type":"status.result","request_id":"pending-request"}""")) )
         assertEquals(0, frames.subscriptionCount.value)
     }
 
