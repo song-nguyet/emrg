@@ -201,6 +201,6 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 ## Android CI evidence and follow-up (2026-12-08)
 
 - Confirmed Android workflow trigger is correctly configured for pushes to `feat/**` when `android/**` or the workflow changes. The earlier empty workflow lookup used a documentation-only HEAD commit; it did not mean the Android workflow was disabled.
-- Retrieved Android run `47600452080` for code commit `53cbd5add73c2789ce0a3ab047caa9dc616b1461`. `assembleDebug` and shared debug APK signature verification passed. `testDebugUnitTest` failed during Kotlin test compilation with two actionable test-source errors; lint did not run.
-- Corrected the stale-reply fixture to use `ProtocolFrame.parse(...)` and replaced the deprecated Okio `ByteString.encodeUtf8` call with the current `String.encodeUtf8()` extension.
-- Status remains **verification pending** until a subsequent Android workflow passes JVM tests, lint, APK assembly and signature verification. No physical-device or live Android–Windows E2E claim is made.
+- The earlier run `47600452080` reported APK assembly and signature verification success, followed by Kotlin test compilation failure. The two test-source corrections were committed in `c77cae3` and `da760fc`.
+- Follow-up run [`47968495239`](https://github.com/song-nguyet/emrg/actions/runs/47968495239), for `da760fc60e16ca7141d0d467d49e24c22b5e2a87`, failed at **Assemble debug APK**. Signature verification, JVM tests and lint were skipped. Its job summary is available, but detailed Gradle logs could not be retrieved in this run; the build failure cause is unknown.
+- Therefore neither the corrected Kotlin tests nor lint have been verified. Status remains **verification pending** until a full workflow completes successfully. No physical-device or live Android–Windows E2E claim is made.
