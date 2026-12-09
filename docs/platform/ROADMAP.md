@@ -159,3 +159,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Compiler findings: deprecated `ByteString.encodeUtf8` companion call in `PinnedRemoteWebSocketGenerationTest.kt`, and an unresolved `frame(...)` helper in the policy-close late-reply assertion in `PinnedRemoteWebSocketTest.kt`.
 - Fixed the late-reply fixture to parse an explicit `ProtocolFrame` JSON object and migrated the byte-string test to the Okio `String.encodeUtf8()` extension. These are test-only corrections; no production protocol, transport, TLS, credential, scope, or daemon binding behavior changed.
 - Re-run verification is required before marking the regressions Tested. Physical Android Keystore and live Android–Windows E2E remain open.
+
+
+## Android CI follow-up correction (2026-12-09)
+
+- Rechecked Android workflow run [#47968495239](https://github.com/song-nguyet/emrg/actions/runs/47968495239), triggered by code commit `da760fc60e16ca7141d0d467d49e24c22b5e2a87`. The job failed at **Assemble debug APK**; shared-signature verification, JVM unit tests, lint, and APK upload were skipped. This run therefore provides no evidence that the two test-source corrections compile or pass.
+- This supersedes the previous assumption that the rerun reached Kotlin test compilation. The workflow job summary exposes the failed step but the connector could not retrieve its detailed build log, so the underlying Gradle failure remains undiagnosed. Do not attribute this failure to either test-source change without the log.
+- Next gate: obtain the full `assembleDebug` log (or reproduce it in a Gradle-capable checkout), fix only the evidenced build issue, then rerun the complete Android workflow. No production source, transport, TLS, credential, or daemon bind behavior changed in this documentation correction.
