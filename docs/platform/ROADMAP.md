@@ -166,3 +166,11 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Rechecked Android workflow run [#47968495239](https://github.com/song-nguyet/emrg/actions/runs/47968495239), triggered by code commit `da760fc60e16ca7141d0d467d49e24c22b5e2a87`. The job failed at **Assemble debug APK**; shared-signature verification, JVM unit tests, lint, and APK upload were skipped. This run therefore provides no evidence that the two test-source corrections compile or pass.
 - This supersedes the previous assumption that the rerun reached Kotlin test compilation. The workflow job summary exposes the failed step but the connector could not retrieve its detailed build log, so the underlying Gradle failure remains undiagnosed. Do not attribute this failure to either test-source change without the log.
 - Next gate: obtain the full `assembleDebug` log (or reproduce it in a Gradle-capable checkout), fix only the evidenced build issue, then rerun the complete Android workflow. No production source, transport, TLS, credential, or daemon bind behavior changed in this documentation correction.
+
+
+## Android build dependency-resolution incident (2026-12-10)
+
+- Retrieved the full job log for Android workflow run [#47968495239](https://github.com/song-nguyet/emrg/actions/runs/47968495239). The failure was not a Kotlin or Gradle configuration error: dependency resolution received HTTP 429 (Too Many Requests) from Maven Central for multiple transitive artifacts, including Error Prone annotations, Dagger, jose4j, SLF4J, JDOM, commons-codec and JavaWriter.
+- This is an external repository rate-limit/transient dependency-fetch failure during `assembleDebug`. It occurred before APK assembly completed; signature verification, JVM unit tests and lint were skipped. No source-level root cause has been demonstrated.
+- Requested GitHub Actions to rerun only the failed job for run #47968495239. The rerun request was accepted; its eventual result must be checked separately. No Gradle repository mirror, dependency version, retry policy, source, TLS, credential, or daemon binding was changed.
+- Keep Android build/test/lint status **pending** until a successful complete workflow provides evidence. Do not classify the HTTP 429 as an application defect.
