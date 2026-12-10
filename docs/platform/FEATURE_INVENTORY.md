@@ -204,3 +204,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - The earlier run `47600452080` reported APK assembly and signature verification success, followed by Kotlin test compilation failure. The two test-source corrections were committed in `c77cae3` and `da760fc`.
 - Follow-up run [`47968495239`](https://github.com/song-nguyet/emrg/actions/runs/47968495239), for `da760fc60e16ca7141d0d467d49e24c22b5e2a87`, failed at **Assemble debug APK**. Signature verification, JVM tests and lint were skipped. Its job summary is available, but detailed Gradle logs could not be retrieved in this run; the build failure cause is unknown.
 - Therefore neither the corrected Kotlin tests nor lint have been verified. Status remains **verification pending** until a full workflow completes successfully. No physical-device or live Android–Windows E2E claim is made.
+
+
+## Android CI dependency-resolution evidence (2026-12-10)
+
+- [x] Retrieved the detailed log for run [#47968495239](https://github.com/song-nguyet/emrg/actions/runs/47968495239): `assembleDebug` failed while resolving transitive dependencies because Maven Central returned HTTP 429 Too Many Requests for multiple artifacts.
+- [ ] APK assembly, signature verification, JVM unit tests and lint remain unverified for this run; downstream steps were skipped.
+- [ ] A retry of the failed GitHub Actions job was requested and accepted. Record its outcome only after checking the new attempt.
+- This is currently an external dependency-repository rate limit, not evidence of a Kotlin source or Gradle configuration defect. No dependency or repository configuration was changed.
