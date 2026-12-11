@@ -174,3 +174,12 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - This is an external repository rate-limit/transient dependency-fetch failure during `assembleDebug`. It occurred before APK assembly completed; signature verification, JVM unit tests and lint were skipped. No source-level root cause has been demonstrated.
 - Requested GitHub Actions to rerun only the failed job for run #47968495239. The rerun request was accepted; its eventual result must be checked separately. No Gradle repository mirror, dependency version, retry policy, source, TLS, credential, or daemon binding was changed.
 - Keep Android build/test/lint status **pending** until a successful complete workflow provides evidence. Do not classify the HTTP 429 as an application defect.
+
+## Android CI retry verification (2026-12-11)
+
+- [x] GitHub Actions run [#47968495239](https://github.com/song-nguyet/emrg/actions/runs/47968495239), head `da760fc60e16ca7141d0d467d49e24c22b5e2a87` on `feat/android-windows-platform-audit`, completed successfully on retry after the earlier Maven Central HTTP 429 dependency-resolution failure.
+- [x] `assembleDebug` completed successfully; the shared debug APK certificate fingerprint matched the APK certificate fingerprint.
+- [x] `testDebugUnitTest` completed successfully (`BUILD SUCCESSFUL`); the test report artifact was uploaded. The job log did not print an aggregate test count, so no count is asserted here.
+- [x] `lintDebug` completed successfully (`BUILD SUCCESSFUL`); the debug APK artifact was uploaded.
+- [ ] Local Gradle execution, physical Android Keystore validation, and live Android–Windows E2E remain unverified.
+- This confirms CI for the code commit above, not for subsequent documentation-only commits. No source, protocol, credential, or daemon network policy changed.
