@@ -221,3 +221,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] `lintDebug` completed successfully (`BUILD SUCCESSFUL`); the debug APK artifact was uploaded.
 - [ ] Local Gradle execution, physical Android Keystore validation, and live Android–Windows E2E remain unverified.
 - This confirms CI for the code commit above, not for subsequent documentation-only commits. No source, protocol, credential, or daemon network policy changed.
+
+
+## Android live chat disconnect handling (2026-12-13)
+
+- **Implemented/tested:** connection lifecycle epoch invalidation; protocol reducer's `ConnectionLost` transition for active requests (unit test present).
+- **Source-inspected gap:** `CompanionChatTransport.stream` waits for matching frames with a 600-second timeout but does not observe `CompanionConnection.state` or invoke the reducer's `ConnectionLost` action. A disconnect without a terminal frame may therefore leave the active collector waiting until timeout/cancellation.
+- **Status:** not fixed; no runtime reproduction or new test execution in this audit. Keep this capability classified as source-inspected, not verified.
+- **Next validation:** add a deterministic transport event-source seam and tests for disconnect/policy-close, stale frames after reconnect, explicit Stop propagation, no replay, and collector cleanup. Then run Android JVM tests, APK assembly, and lint in CI.
