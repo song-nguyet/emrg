@@ -183,3 +183,12 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - [x] `lintDebug` completed successfully (`BUILD SUCCESSFUL`); the debug APK artifact was uploaded.
 - [ ] Local Gradle execution, physical Android Keystore validation, and live Android–Windows E2E remain unverified.
 - This confirms CI for the code commit above, not for subsequent documentation-only commits. No source, protocol, credential, or daemon network policy changed.
+
+
+## Android chat disconnect audit (2026-12-13; source-inspected, regression pending)
+
+- Reviewed `CompanionChatTransport.stream`, `CompanionConnection`, `CompanionConnectionLifecycle`, and `ProtocolStreamReducer` on `feat/android-windows-platform-audit`.
+- Confirmed the lifecycle increments `requestEpoch` and publishes CLOSED/FAILED/auth-rejected states when an authenticated socket becomes non-authenticated. The reducer already defines `ProtocolStreamAction.ConnectionLost` and has a unit test proving only active requests fail.
+- The live chat collector currently waits on `connection.frames.first { ... }` under a 10-minute timeout. It does not collect `connection.state` or dispatch `ConnectionLost`; therefore the reducer's tested connection-loss behavior is not wired into this live transport path. If the socket closes without a terminal frame, this collector can remain suspended until timeout or caller cancellation. This is a source-level control-flow finding, not a reproduced runtime failure.
+- No production code changed in this audit. Before implementing, add a deterministic test seam around the stream event source and race frame collection against lifecycle state; ensure parent `CancellationException` is propagated and no prompt is replayed. Test disconnect, host policy close/revocation, late delta/terminal frame after reconnect, explicit Stop, and collector cleanup.
+- Android CI evidence remains the successful retry for code commit `da760fc60e16ca7141d0d467d49e24c22b5e2a87` recorded above; it does not cover a chat-disconnect fix. Local Gradle and physical Android–Windows E2E remain unverified.
