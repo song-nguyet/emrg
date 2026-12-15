@@ -229,3 +229,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - **Source-inspected gap:** `CompanionChatTransport.stream` waits for matching frames with a 600-second timeout but does not observe `CompanionConnection.state` or invoke the reducer's `ConnectionLost` action. A disconnect without a terminal frame may therefore leave the active collector waiting until timeout/cancellation.
 - **Status:** not fixed; no runtime reproduction or new test execution in this audit. Keep this capability classified as source-inspected, not verified.
 - **Next validation:** add a deterministic transport event-source seam and tests for disconnect/policy-close, stale frames after reconnect, explicit Stop propagation, no replay, and collector cleanup. Then run Android JVM tests, APK assembly, and lint in CI.
+
+
+## Android chat disconnect cancellation integration (2026-12-15)
+
+- [x] Chat stream collection now observes both protocol frames and the authenticated connection state; loss of authentication terminates the collector without waiting for the 600-second chat timeout.
+- [x] Pending approvals belonging to the disconnected session are cleared. No prompt replay or reconnect retry was added.
+- [x] Added JVM tests for mid-collection disconnect, initially disconnected state, and normal frame pass-through.
+- [ ] GitHub Actions validation pending; local Gradle and physical Android↔Windows E2E not run.

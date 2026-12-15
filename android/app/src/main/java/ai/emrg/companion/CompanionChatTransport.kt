@@ -68,7 +68,13 @@ internal class CompanionChatTransport(
 
         val collecting = async(start = CoroutineStart.UNDISPATCHED) {
             withTimeoutOrNull(CHAT_TURN_TIMEOUT_MS) {
-                connection.frames.first { frame ->
+                chatStreamEvents(connection.frames, connection.state).first { frame ->
+                    if (frame === CONNECTION_LOST_FRAME) {
+                        failure = "Secure host connection was lost."
+                        _pendingApprovals.value =
+                            _pendingApprovals.value.filterNot { it.sessionId == sessionId }
+                        return@first true
+                    }
                     val forThisTurn = frame.requestId == requestId ||
                         (frame.sessionId == sessionId &&
                             (frame.requestId == null || frame.type in SESSION_SCOPED_TYPES))

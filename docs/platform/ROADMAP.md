@@ -192,3 +192,11 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - The live chat collector currently waits on `connection.frames.first { ... }` under a 10-minute timeout. It does not collect `connection.state` or dispatch `ConnectionLost`; therefore the reducer's tested connection-loss behavior is not wired into this live transport path. If the socket closes without a terminal frame, this collector can remain suspended until timeout or caller cancellation. This is a source-level control-flow finding, not a reproduced runtime failure.
 - No production code changed in this audit. Before implementing, add a deterministic test seam around the stream event source and race frame collection against lifecycle state; ensure parent `CancellationException` is propagated and no prompt is replayed. Test disconnect, host policy close/revocation, late delta/terminal frame after reconnect, explicit Stop, and collector cleanup.
 - Android CI evidence remains the successful retry for code commit `da760fc60e16ca7141d0d467d49e24c22b5e2a87` recorded above; it does not cover a chat-disconnect fix. Local Gradle and physical Android–Windows E2E remain unverified.
+
+
+## Android chat disconnect cancellation integration (2026-12-15)
+
+- Connected the chat frame collector to the authenticated connection state. A transition away from `AUTHENTICATED` now completes the collector with a local-only sentinel instead of waiting for the 10-minute chat timeout when no terminal frame arrives.
+- Pending approvals for the affected session are cleared on connection loss. User cancellation behavior and the no-replay policy remain unchanged.
+- Added JVM coverage for disconnect after collection starts, an already-disconnected initial state, and ordinary protocol-frame pass-through.
+- This change is committed to the feature branch; GitHub Actions validation is pending. Local Gradle execution and physical Android↔Windows E2E were not available in this run.
