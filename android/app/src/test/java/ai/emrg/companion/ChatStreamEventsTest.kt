@@ -1,5 +1,6 @@
 package ai.emrg.companion
 
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,7 @@ class ChatStreamEventsTest {
     @Test
     fun disconnectAfterCollectionStartsEmitsConnectionLostImmediately() = runBlocking {
         val state = MutableStateFlow(RemoteSocketState.AUTHENTICATED)
-        val result = async { chatStreamEvents(emptyFlow(), state).first() }
+        val result = async(start = CoroutineStart.UNDISPATCHED) { chatStreamEvents(emptyFlow(), state).first() }
 
         state.value = RemoteSocketState.CLOSED
 
