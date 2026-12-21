@@ -45,4 +45,18 @@ class ChatStreamEventsTest {
         assertEquals("r1", actual.requestId)
         assertEquals("hello", actual.content)
     }
+
+    @Test
+    fun approvalCleanupRemovesOnlyTheFinishedSession() {
+        val approvals = listOf(
+            PendingApproval("approval-1", "session-a", "Approve A"),
+            PendingApproval("approval-2", "session-b", "Approve B"),
+            PendingApproval("approval-3", "session-a", "Approve A2"),
+        )
+
+        assertEquals(
+            listOf(approvals[1]),
+            approvalsWithoutSession(approvals, "session-a"),
+        )
+    }
 }

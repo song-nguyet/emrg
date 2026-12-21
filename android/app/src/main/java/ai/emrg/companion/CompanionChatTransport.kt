@@ -72,7 +72,7 @@ internal class CompanionChatTransport(
                     if (frame === CONNECTION_LOST_FRAME) {
                         failure = "Secure host connection was lost."
                         _pendingApprovals.value =
-                            _pendingApprovals.value.filterNot { it.sessionId == sessionId }
+                            approvalsWithoutSession(_pendingApprovals.value, sessionId)
                         return@first true
                     }
                     val forThisTurn = frame.requestId == requestId ||
@@ -152,6 +152,9 @@ internal class CompanionChatTransport(
             sendCancel(sessionId)
             throw cancelledException
         } finally {
+            // Approval UI state belongs to this turn. Clear it on success, timeout,
+            // user cancellation, send failure, and connection loss alike.
+            _pendingApprovals.value = approvalsWithoutSession(_pendingApprovals.value, sessionId)
             activeRequestId = null
             activeSessionId = null
         }

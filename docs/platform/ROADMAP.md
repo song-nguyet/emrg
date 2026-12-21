@@ -1,3 +1,9 @@
+## Android chat approval cleanup and CI timeout (2026-12-21)
+
+- Chat-turn finalization now removes pending approval UI entries for that session on every exit path (success, timeout, user cancellation, send failure, or connection loss), rather than only on connection loss. Approvals belonging to other sessions remain intact.
+- Added a focused JVM regression for session-scoped approval cleanup. This does not change the wire protocol, approval authorization, or host-side policy.
+- Android workflow timeout increased from 20 to 35 minutes because the prior run reached its 20-minute job limit during the Unit tests step. This is a diagnostic allowance, not evidence that the test suite passes; inspect test reports and optimize any slow/hung tests if the longer run still does not complete.
+
 
 ## Stale-generation valid-frame regression (2026-12-06)
 

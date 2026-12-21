@@ -1,3 +1,9 @@
+## Android chat approval cleanup and CI timeout (2026-12-21)
+
+- [x] Pending approval UI entries are now cleared for the completed chat session in the transport's `finally` block on all terminal paths.
+- [x] Added a JVM regression proving cleanup removes only approvals for the target session and preserves other sessions' approvals.
+- [x] Android workflow job timeout raised from 20 to 35 minutes after the prior attempt reached the 20-minute limit during Unit tests. CI execution for this change is pending; no test/build/lint pass is claimed.
+
 
 ## Android stale-generation valid-frame regression (2026-12-06)
 

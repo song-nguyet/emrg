@@ -27,6 +27,12 @@ internal val CONNECTION_LOST_FRAME = ProtocolFrame(
     raw = JSONObject(),
 )
 
+/** Remove only approvals owned by the completed or terminated chat session. */
+internal fun approvalsWithoutSession(
+    approvals: List<PendingApproval>,
+    sessionId: String,
+): List<PendingApproval> = approvals.filterNot { it.sessionId == sessionId }
+
 /**
  * Merge inbound protocol frames with authenticated-connection loss notifications.
  * StateFlow's current value closes the race where disconnect happens just before
