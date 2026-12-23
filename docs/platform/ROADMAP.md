@@ -1,3 +1,11 @@
+## Android CI timeout evidence (2026-12-23)
+
+- Retrieved the full job log for Android workflow run [#50717105969](https://github.com/song-nguyet/emrg/actions/runs/50717105969), head `e51d369545ee591ec62d4a2118409289faca2879` on `feat/android-windows-platform-audit`.
+- `assembleDebug` completed successfully in 2m 1s and the shared debug-keystore certificate fingerprint matched the APK certificate fingerprint.
+- `testDebugUnitTest` started and reached the Gradle test task, but the job was cancelled at 35 minutes (the configured job timeout). No JUnit report files or artifacts were produced; `lintDebug` and APK artifact upload were skipped.
+- The available log does not identify an individual test class or method. Treat this as a test-suite timeout, not a confirmed test-level deadlock. Do not increase the timeout again without first isolating test execution.
+- Next diagnostic: run the newly added chat lifecycle test class separately with a bounded timeout, then partition the remaining test classes to identify the slow/hung class. Keep Android CI status pending until a complete test and lint run succeeds.
+
 ## Android chat approval cleanup and CI timeout (2026-12-21)
 
 - Chat-turn finalization now removes pending approval UI entries for that session on every exit path (success, timeout, user cancellation, send failure, or connection loss), rather than only on connection loss. Approvals belonging to other sessions remain intact.
