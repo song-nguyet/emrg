@@ -1,3 +1,11 @@
+## Android CI status correction (2026-12-23)
+
+- [x] Retrieved full job log for run [#50717105969](https://github.com/song-nguyet/emrg/actions/runs/50717105969) on commit `e51d369545ee591ec62d4a2118409289faca2879`.
+- [x] Debug APK assembly and shared-signature verification passed.
+- [ ] `testDebugUnitTest` did not complete before the 35-minute job timeout; no test report artifact was produced.
+- [ ] `lintDebug` was skipped because the Unit tests step did not complete.
+- No individual hanging test has been identified. Do not mark the approval-cleanup regression or full Android suite as tested until a successful run provides evidence.
+
 ## Android chat approval cleanup and CI timeout (2026-12-21)
 
 - [x] Pending approval UI entries are now cleared for the completed chat session in the transport's `finally` block on all terminal paths.
