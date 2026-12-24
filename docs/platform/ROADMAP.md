@@ -214,3 +214,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Pending approvals for the affected session are cleared on connection loss. User cancellation behavior and the no-replay policy remain unchanged.
 - Added JVM coverage for disconnect after collection starts, an already-disconnected initial state, and ordinary protocol-frame pass-through.
 - This change is committed to the feature branch; GitHub Actions validation is pending. Local Gradle execution and physical Android↔Windows E2E were not available in this run.
+
+
+## Focused chat lifecycle CI diagnostic (2026-12-24)
+- Added an independent 10-minute GitHub Actions job that runs only `ai.emrg.companion.ChatStreamEventsTest` using Gradle's test filter.
+- The existing full Android job remains unchanged at 35 minutes; the focused job is diagnostic evidence only and does not replace the complete Unit Test or lint gates.
+- The focused job uploads its JUnit report even when the test step fails or times out. This should distinguish a slow chat lifecycle test class from a broader suite-level bottleneck.
+- No Gradle execution result is claimed by this commit. Await the workflow triggered by this change before changing production code or splitting more test classes.
