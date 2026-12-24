@@ -251,3 +251,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Pending approvals belonging to the disconnected session are cleared. No prompt replay or reconnect retry was added.
 - [x] Added JVM tests for mid-collection disconnect, initially disconnected state, and normal frame pass-through.
 - [ ] GitHub Actions validation pending; local Gradle and physical Android↔Windows E2E not run.
+
+
+## Focused chat lifecycle CI diagnostic (2026-12-24)
+- [x] Added a separate GitHub Actions job with a 10-minute bound for `ChatStreamEventsTest` only.
+- [x] Focused JUnit report upload runs with `always()` and warns if no report exists.
+- [ ] Focused class execution result pending CI.
+- [ ] Full `testDebugUnitTest` and `lintDebug` remain unverified for the approval-cleanup commit.
+- The focused job is diagnostic, not a substitute for the full Android quality gate.
