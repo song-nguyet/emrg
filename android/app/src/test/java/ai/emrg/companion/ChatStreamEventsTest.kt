@@ -35,7 +35,7 @@ class ChatStreamEventsTest {
     fun ordinaryProtocolFramesStillPassThrough() = runBlocking {
         val state = MutableStateFlow(RemoteSocketState.AUTHENTICATED)
         val frames = MutableSharedFlow<ProtocolFrame>(extraBufferCapacity = 1)
-        val result = async { chatStreamEvents(frames, state).first() }
+        val result = async(start = CoroutineStart.UNDISPATCHED) { chatStreamEvents(frames, state).first() }
         val expected = ProtocolFrame.parse("""{"type":"chat.delta","request_id":"r1","content":"hello","delta":true}""")
 
         frames.emit(expected)
