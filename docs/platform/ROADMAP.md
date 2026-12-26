@@ -221,3 +221,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - The existing full Android job remains unchanged at 35 minutes; the focused job is diagnostic evidence only and does not replace the complete Unit Test or lint gates.
 - The focused job uploads its JUnit report even when the test step fails or times out. This should distinguish a slow chat lifecycle test class from a broader suite-level bottleneck.
 - No Gradle execution result is claimed by this commit. Await the workflow triggered by this change before changing production code or splitting more test classes.
+
+
+## Android focused-test collection race (2026-12-26)
+
+- The focused `ChatStreamEventsTest` job on run [#51494145534](https://github.com/song-nguyet/emrg/actions/runs/51494145534), attempt 2, compiled production and test Kotlin sources and entered `:app:testDebugUnitTest`, then was cancelled at the focused job's 10-minute limit. No JUnit report was produced.
+- Source inspection found `ordinaryProtocolFramesStillPassThrough` launched collection with default `async` and immediately emitted into a `MutableSharedFlow` with no replay. A `SharedFlow` does not retain emissions when there are no subscribers, so the test could lose its frame before the collector starts and wait indefinitely. Changed the collector to `CoroutineStart.UNDISPATCHED`, matching the deterministic subscription ordering used by the disconnect test. This is a test-only synchronization fix; production transport and protocol are unchanged.
+- Re-run focused test and full suite before marking validation complete. No test result is claimed by this source change.
