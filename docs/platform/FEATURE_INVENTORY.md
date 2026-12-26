@@ -259,3 +259,10 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [ ] Focused class execution result pending CI.
 - [ ] Full `testDebugUnitTest` and `lintDebug` remain unverified for the approval-cleanup commit.
 - The focused job is diagnostic, not a substitute for the full Android quality gate.
+
+
+## Android focused-test collection race (2026-12-26)
+
+- [x] CI log for focused job shows Kotlin compilation completed and `:app:testDebugUnitTest` began, but the job was cancelled at its 10-minute limit; no JUnit report was produced.
+- [x] Source review identified a lost-emission race: `ordinaryProtocolFramesStillPassThrough` emitted into a `MutableSharedFlow` before its default-start `async` collector was guaranteed to subscribe. Updated the test collector to start `UNDISPATCHED`, ensuring subscription before the frame is emitted.
+- [ ] Re-run focused test, full JVM suite, and Android lint. The change is not yet validated by execution.
