@@ -266,3 +266,10 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] CI log for focused job shows Kotlin compilation completed and `:app:testDebugUnitTest` began, but the job was cancelled at its 10-minute limit; no JUnit report was produced.
 - [x] Source review identified a lost-emission race: `ordinaryProtocolFramesStillPassThrough` emitted into a `MutableSharedFlow` before its default-start `async` collector was guaranteed to subscribe. Updated the test collector to start `UNDISPATCHED`, ensuring subscription before the frame is emitted.
 - [ ] Re-run focused test, full JVM suite, and Android lint. The change is not yet validated by execution.
+
+
+## Android SharedFlow subscription barrier (2026-12-27)
+
+- Android workflow [#51886643371](https://github.com/song-nguyet/emrg/actions/runs/51886643371) reached `:app:testDebugUnitTest` in both focused and full jobs, then both were cancelled. Neither job produced a JUnit report; this does not identify an individual test method.
+- Review of `chatStreamEvents` shows it merges child flows. `CoroutineStart.UNDISPATCHED` starts the outer collector immediately but does not prove the `MutableSharedFlow` child has subscribed before emission. The pass-through regression now waits, with a bounded 1-second guard, for `frames.subscriptionCount` to become non-zero before emitting. This removes the scheduling assumption without changing production code or wire behavior.
+- Validation remains pending: run the focused class, full JVM suite, APK build/signature check and lint on this commit. Do not infer a test-level hang from the cancelled job alone.
