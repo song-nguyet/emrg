@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -38,6 +39,9 @@ class ChatStreamEventsTest {
         val result = async(start = CoroutineStart.UNDISPATCHED) { chatStreamEvents(frames, state).first() }
         val expected = ProtocolFrame.parse("""{"type":"chat.delta","request_id":"r1","content":"hello","delta":true}""")
 
+        // The outer collector starts immediately, but merge launches child collectors.
+        // Wait for the SharedFlow child to subscribe before emitting a non-replayed frame.
+        withTimeout(1_000L) { frames.subscriptionCount.first { it > 0 } }
         frames.emit(expected)
 
         val actual = result.await()
