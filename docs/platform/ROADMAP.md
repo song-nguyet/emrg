@@ -235,3 +235,12 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Android workflow [#51886643371](https://github.com/song-nguyet/emrg/actions/runs/51886643371) reached `:app:testDebugUnitTest` in both focused and full jobs, then both were cancelled. Neither job produced a JUnit report; this does not identify an individual test method.
 - Review of `chatStreamEvents` shows it merges child flows. `CoroutineStart.UNDISPATCHED` starts the outer collector immediately but does not prove the `MutableSharedFlow` child has subscribed before emission. The pass-through regression now waits, with a bounded 1-second guard, for `frames.subscriptionCount` to become non-zero before emitting. This removes the scheduling assumption without changing production code or wire behavior.
 - Validation remains pending: run the focused class, full JVM suite, APK build/signature check and lint on this commit. Do not infer a test-level hang from the cancelled job alone.
+
+
+## Android chat lifecycle CI verification (2026-12-28)
+
+- GitHub Actions run [#52043520625](https://github.com/song-nguyet/emrg/actions/runs/52043520625) completed successfully on 2026-12-27 for source/test commit 654f3d9b61291bb0674101b5a8beb00d8fd8e98c on feat/android-windows-platform-audit.
+- The focused ChatStreamEventsTest job completed successfully; the full Android job also completed successfully. Confirmed steps: assembleDebug, shared debug-keystore signature verification, testDebugUnitTest, JUnit report upload, lintDebug, and debug APK artifact upload.
+- The successful workflow used source commit 654f3d9. The current branch HEAD is later documentation-only commit 91a608f84c1037d1762ede2ff790e6b2455052c5; no Android source or workflow changes followed the tested source commit in the commits inspected for this run.
+- This closes the focused chat lifecycle and full Android CI timeout investigation for the tested source snapshot. No aggregate test count is asserted because the retrieved job summary did not expose one.
+- Still not verified: local Gradle execution, physical Android Keystore behavior, live Android-to-Windows interoperability, and physical-device E2E. Continue with transport-level integration tests for Stop/disconnect/late-frame cleanup; do not infer those runtime guarantees from the unit-test workflow alone.
