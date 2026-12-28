@@ -244,3 +244,10 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - The successful workflow used source commit 654f3d9. The current branch HEAD is later documentation-only commit 91a608f84c1037d1762ede2ff790e6b2455052c5; no Android source or workflow changes followed the tested source commit in the commits inspected for this run.
 - This closes the focused chat lifecycle and full Android CI timeout investigation for the tested source snapshot. No aggregate test count is asserted because the retrieved job summary did not expose one.
 - Still not verified: local Gradle execution, physical Android Keystore behavior, live Android-to-Windows interoperability, and physical-device E2E. Continue with transport-level integration tests for Stop/disconnect/late-frame cleanup; do not infer those runtime guarantees from the unit-test workflow alone.
+
+
+## Android Stop cancellation deduplication (2026-12-28)
+
+- Source review found the ChatScreen Stop action called CompanionChatTransport.cancelActive() and then cancelled the active stream Job. The stream's CancellationException handler already sends chat.cancel, so the UI path could send the same cancellation twice.
+- Removed the eager UI-side cancel call and the now-unused cancelActive method. The stream lifecycle remains the single owner of best-effort chat.cancel when its coroutine is cancelled. No wire schema, authorization, reconnect, or daemon behavior changed.
+- This is a source-level duplicate-send correction. A dedicated transport fake/counting test was not added because CompanionChatTransport currently depends on the concrete Android-backed CompanionConnection; adding that seam is the next testability task. CI validation for the change is pending.
