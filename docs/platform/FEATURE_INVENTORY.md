@@ -273,3 +273,14 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - Android workflow [#51886643371](https://github.com/song-nguyet/emrg/actions/runs/51886643371) reached `:app:testDebugUnitTest` in both focused and full jobs, then both were cancelled. Neither job produced a JUnit report; this does not identify an individual test method.
 - Review of `chatStreamEvents` shows it merges child flows. `CoroutineStart.UNDISPATCHED` starts the outer collector immediately but does not prove the `MutableSharedFlow` child has subscribed before emission. The pass-through regression now waits, with a bounded 1-second guard, for `frames.subscriptionCount` to become non-zero before emitting. This removes the scheduling assumption without changing production code or wire behavior.
 - Validation remains pending: run the focused class, full JVM suite, APK build/signature check and lint on this commit. Do not infer a test-level hang from the cancelled job alone.
+
+
+## Android chat lifecycle verification (2026-12-28)
+
+- [x] Focused ChatStreamEventsTest completed successfully in Android workflow [#52043520625](https://github.com/song-nguyet/emrg/actions/runs/52043520625) on source/test commit 654f3d9b61291bb0674101b5a8beb00d8fd8e98c.
+- [x] Full testDebugUnitTest completed successfully.
+- [x] assembleDebug and shared debug-keystore signature verification completed successfully.
+- [x] lintDebug completed successfully.
+- [x] JUnit test reports and debug APK artifacts were uploaded by the workflow.
+- The workflow passed on source/test commit 654f3d9; current branch HEAD at this audit is documentation-only commit 91a608f. No source/workflow changes after the tested commit were found in the inspected branch history.
+- No aggregate test count is claimed. Local Gradle, physical Android Keystore, live Android-to-Windows interoperability, and physical-device E2E remain unverified.
