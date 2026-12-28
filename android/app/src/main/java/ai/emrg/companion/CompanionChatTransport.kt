@@ -163,10 +163,6 @@ internal class CompanionChatTransport(
         return@coroutineScope text.toString()
     }
 
-    /** Send chat.cancel for the active turn (Stop button). Best-effort. */
-    fun cancelActive() {
-        sendCancel(activeSessionId)
-    }
 
     private fun sendCancel(sessionId: String?) {
         connection.sendChatCancel(UUID.randomUUID().toString(), sessionId)
