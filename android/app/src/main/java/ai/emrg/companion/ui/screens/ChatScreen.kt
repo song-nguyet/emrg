@@ -305,7 +305,7 @@ internal fun ChatScreen(
                 onClick = {
                     if (chatState.isSending) {
                         dispatch(ChatAction.Cancel)
-                        if (isLive) liveTransport.cancelActive()
+                        // Cancelling the stream job sends one chat.cancel from the transport.
                         activeRequestJob?.cancel()
                         activeRequestJob = null
                     } else dispatch(ChatAction.Submit)
