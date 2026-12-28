@@ -284,3 +284,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] JUnit test reports and debug APK artifacts were uploaded by the workflow.
 - The workflow passed on source/test commit 654f3d9; current branch HEAD at this audit is documentation-only commit 91a608f. No source/workflow changes after the tested commit were found in the inspected branch history.
 - No aggregate test count is claimed. Local Gradle, physical Android Keystore, live Android-to-Windows interoperability, and physical-device E2E remain unverified.
+
+
+## Android Stop cancellation deduplication (2026-12-28)
+
+- [x] ChatScreen Stop no longer sends chat.cancel directly before cancelling the active stream Job.
+- [x] Removed the unused CompanionChatTransport.cancelActive entry point; the stream CancellationException handler remains the single sender of best-effort chat.cancel.
+- [ ] Dedicated counting/fake-transport regression test pending; CompanionChatTransport still depends on concrete CompanionConnection.
+- [ ] Android CI validation for this source change pending. No live host cancellation or physical-device behavior is claimed.
