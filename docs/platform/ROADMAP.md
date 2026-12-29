@@ -251,3 +251,12 @@ Implementation decision: do not enable or dispatch `chat.send` until the submiss
 - Source review found the ChatScreen Stop action called CompanionChatTransport.cancelActive() and then cancelled the active stream Job. The stream's CancellationException handler already sends chat.cancel, so the UI path could send the same cancellation twice.
 - Removed the eager UI-side cancel call and the now-unused cancelActive method. The stream lifecycle remains the single owner of best-effort chat.cancel when its coroutine is cancelled. No wire schema, authorization, reconnect, or daemon behavior changed.
 - This is a source-level duplicate-send correction. A dedicated transport fake/counting test was not added because CompanionChatTransport currently depends on the concrete Android-backed CompanionConnection; adding that seam is the next testability task. CI validation for the change is pending.
+
+## Android Stop cancellation verification (2026-12-29)
+
+- [x] Android workflow [#52207308061](https://github.com/song-nguyet/emrg/actions/runs/52207308061) completed successfully for source commit `8a4efd2f3924b4afca1e68d46e3ad23c56cc6c27` on `feat/android-windows-platform-audit`.
+- [x] Focused chat lifecycle tests completed successfully.
+- [x] Full `:app:testDebugUnitTest`, debug APK assembly, shared debug-signature verification, `:app:lintDebug`, JUnit report upload and APK artifact upload completed successfully.
+- [x] The Stop path change that removes the UI-side duplicate cancel send and leaves the stream cancellation handler as the single best-effort `chat.cancel` sender is included in the tested source commit.
+- [ ] A dedicated counting/fake-connection assertion for exactly one cancel frame is still not present. The CI pass verifies the existing suite, not that specific wire-count contract.
+- [ ] Local Gradle, physical Android Keystore, live Windows pairing and Android-to-Windows E2E remain unverified.
