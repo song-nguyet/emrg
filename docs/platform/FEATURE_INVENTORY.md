@@ -292,3 +292,11 @@ Status: **Source-inspected** = checked code; **Implemented** = code exists; **Te
 - [x] Removed the unused CompanionChatTransport.cancelActive entry point; the stream CancellationException handler remains the single sender of best-effort chat.cancel.
 - [ ] Dedicated counting/fake-transport regression test pending; CompanionChatTransport still depends on concrete CompanionConnection.
 - [ ] Android CI validation for this source change pending. No live host cancellation or physical-device behavior is claimed.
+
+## Android Stop cancellation CI verification (2026-12-29)
+
+- [x] Verified workflow [#52207308061](https://github.com/song-nguyet/emrg/actions/runs/52207308061) for source commit `8a4efd2f3924b4afca1e68d46e3ad23c56cc6c27`: focused chat lifecycle job and full Android job both completed successfully.
+- [x] Full JVM Unit Tests, debug APK assembly, shared debug-signature verification, Android Lint, JUnit report upload and APK artifact upload passed in GitHub Actions.
+- [x] Stop cancellation is centralized in the stream cancellation handler; the UI no longer invokes a second direct cancel send.
+- [ ] Exactly-one-cancel-frame behavior still needs a dedicated counting fake-connection regression. Do not infer that wire-count assertion from the general CI pass.
+- [ ] Local Gradle, physical-device Keystore, and live Android/Windows interoperability remain unverified.
